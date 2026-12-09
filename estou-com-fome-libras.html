@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Estou com fome em Libras</title>
-<meta name="claude:search" content="Uma página simples que mostra a frase Estou com fome em Libras, a Língua Brasileira de Sinais, em dois sinais: EU e FOME. Dois cartões ilustrados mostram uma pessoa apontando para o próprio peito e depois deslizando a mão em C sobre a barriga, com animação suave. Cada cartão traz uma explicação curta de como fazer o sinal.">
+<meta name="claude:search" content="Uma página simples que mostra a frase Estou com fome em Libras, a Língua Brasileira de Sinais, em dois sinais: EU e FOME. Dois cartões ilustrados mostram uma pessoa apontando para o próprio peito e depois deslizando a mão aberta sobre a barriga, com animação suave. Cada cartão traz uma explicação curta de como fazer o sinal.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: gentil, didático, para todas as idades
    IDEA: cartões ilustrados de vocabulário de Libras, lidos em sequência
-   PICTURE: a mesma pessoa em dois quadros: EU (apontar o peito) e FOME (mão em C na barriga)
+   PICTURE: a mesma pessoa em dois quadros: EU (apontar o peito) e FOME (mão aberta descendo na barriga)
    COLOUR and TYPE: céu claro, camiseta violeta, pele quente, acento laranja; Nunito
    LAYOUT: título, dois cartões lado a lado (empilhados no celular), nota curta */
 :root{color-scheme:light dark;--bg:light-dark(#dff1fb,#10233a);--ink:light-dark(#1b2a3a,#eef5fb);--card:light-dark(#fff,#18324f);--acc:#e8742c;--shirt:#7b4fd6;--sleeve:#4f2ea3;--skin:#f2c29b;--line:#8a5a3c;--hair:#3b2a20}
@@ -62,13 +62,17 @@ h1{font-size:clamp(32px,7vw,48px);line-height:1.05;margin:0 0 6px;font-weight:80
     </div>
 
     <div class="card">
-      <svg viewBox="0 0 240 260" role="img" aria-label="Pessoa com a mão em forma de C sobre a barriga, deslizando para baixo, com expressão de fome">
+      <svg viewBox="0 0 240 260" role="img" aria-label="Pessoa com a mão aberta sobre a barriga, deslizando para baixo, com expressão de fome">
         <use href="#person"/>
         <path d="M168 180v44m-8-9 8 10 8-10" fill="none" stroke="var(--acc)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
         <g class="move">
           <path d="M80 128 Q58 220 96 206" fill="none" stroke="var(--sleeve)" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M128 192a16 16 0 1 0 0 30" fill="none" stroke="var(--line)" stroke-width="15" stroke-linecap="round"/>
-          <path d="M128 192a16 16 0 1 0 0 30" fill="none" stroke="var(--skin)" stroke-width="9" stroke-linecap="round"/>
+          <g stroke="var(--line)" stroke-width="3" fill="var(--skin)" stroke-linejoin="round">
+            <rect x="110" y="196" width="38" height="27" rx="9"/>
+            <rect x="92" y="194" width="30" height="31" rx="10"/>
+            <path d="M124 203h22M124 209.5h24M124 216h22" fill="none" stroke-width="2"/>
+            <rect x="104" y="185" width="20" height="9" rx="4.5" transform="rotate(-15 104 189)"/>
+          </g>
         </g>
         <g fill="none" stroke="var(--hair)" stroke-width="3" stroke-linecap="round">
           <path d="M104 57l12-6M136 57l-12-6"/>
@@ -76,7 +80,7 @@ h1{font-size:clamp(32px,7vw,48px);line-height:1.05;margin:0 0 6px;font-weight:80
         </g>
       </svg>
       <div class="gloss"><span>2</span>FOME</div>
-      <p>Faça um C com a mão, encoste na barriga e deslize para baixo, com cara de fome.</p>
+      <p>Com a mão aberta e a palma virada para a barriga, deslize a mão para baixo, com cara de fome.</p>
     </div>
   </div>
 
