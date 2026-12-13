@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cadê o Pipo?</title>
+<meta name="claude:search" content="Jogo de achar o personagem escondido: encontre o Pipo, de camiseta listrada laranja, gorro verde e óculos redondos, no meio de uma multidão desenhada. Dá para dar zoom, arrastar a cena, pedir dica e passar de fase em praia, festa no parque e montanha com neve. Um jogo de procurar e achar, no estilo dos livros de multidão ilustrada.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff7ee,#1b1412);--ink:light-dark(#2a1a14,#fbeee4);--bar:#e2412e;--soft:light-dark(#ffe6d2,#2c201c);--acc:#1f9d55}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 "Baloo 2",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+header{background:var(--bar);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px max(16px,env(safe-area-inset-left,0px))}
+h1{font-size:clamp(26px,4vw,38px);line-height:1.05;margin:0;font-weight:800;margin-right:auto}
+.stat{font-weight:700;font-size:17px;background:rgba(0,0,0,.18);border-radius:999px;padding:4px 14px;white-space:nowrap}
+button{font:700 16px "Baloo 2",system-ui,sans-serif;min-height:44px;min-width:44px;padding:0 14px;border-radius:12px;border:0;cursor:pointer;background:#fff;color:#b02a1a}
+button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+button.ghost{background:rgba(255,255,255,.18);color:#fff}
+main{flex:1;display:flex;min-height:0;position:relative}
+aside{width:200px;flex:none;background:var(--soft);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+aside h2{margin:0;font-size:22px;line-height:1.05}
+aside p{margin:0;font-size:15px}
+.card{background:#fff;border-radius:14px;padding:6px;box-shadow:0 4px 0 rgba(0,0,0,.12);transform:rotate(-2deg)}
+.card svg{display:block;width:100%;height:auto}
+.wanted{font-weight:800;color:#e2412e;text-align:center;font-size:18px;margin-top:-4px}
+ul{margin:0;padding-left:18px;font-size:15px}
+#stage{flex:1;position:relative;background:#14324a;touch-action:none;cursor:crosshair;overflow:hidden}
+#scene{width:100%;height:100%;display:block}
+.zoom{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:8px}
+.zoom button{box-shadow:0 3px 0 rgba(0,0,0,.25);font-size:22px}
+#toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#2a1a14;color:#fff;border-radius:999px;padding:6px 16px;font-weight:700;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+#toast.on{opacity:1}
+#win{position:absolute;inset:0;display:none;place-items:center;background:rgba(20,10,5,.45);padding:16px}
+#win.on{display:grid}
+.box{background:var(--bg);color:var(--ink);border-radius:20px;padding:22px 26px;text-align:center;max-width:360px;box-shadow:0 10px 0 rgba(0,0,0,.2)}
+.box h2{font-size:40px;line-height:1.05;margin:0 0 4px;color:#e2412e}
+.stars{font-size:38px;color:#ffb400;letter-spacing:4px}
+.box button{background:#e2412e;color:#fff;margin-top:10px;width:100%}
+@media(max-width:760px){main{flex-direction:column}aside{width:auto;flex-direction:row;align-items:center;padding:8px 16px}.card{width:74px;flex:none}aside .more{display:none}aside h2{font-size:18px}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Cadê o Pipo?</h1>
+  <span class="stat" id="lvl">Fase 1</span>
+  <span class="stat" id="time">0:00</span>
+  <button class="ghost" id="hint">Dica +10s</button>
+  <button id="new">Nova cena</button>
+</header>
+<main>
+  <aside>
+    <div class="card"><svg viewBox="-22 -72 44 78" id="portrait" aria-label="Retrato do Pipo"></svg><div class="wanted">Procura-se</div></div>
+    <div>
+      <h2>Ache o Pipo</h2>
+      <p>Camiseta listrada laranja e branca, gorro verde com pompom e óculos redondos.</p>
+    </div>
+    <ul class="more">
+      <li>Cuidado com os sósias: só o Pipo tem as três coisas.</li>
+      <li>Roda do mouse ou pinça para zoom, arraste para mover.</li>
+      <li>Clique errado custa 5s.</li>
+    </ul>
+  </aside>
+  <div id="stage">
+    <svg id="scene" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div id="toast"></div>
+    <div class="zoom"><button id="zin" aria-label="Aproximar">+</button><button id="zout" aria-label="Afastar">−</button></div>
+    <div id="win"><div class="box"><h2>Achou!</h2><div class="stars" id="stars"></div><p id="msg"></p><button id="next">Próxima fase</button></div></div>
+  </div>
+</main>
+<script>
+{
+const W=1600,H=1000,HZ=290;
+const $=id=>document.getElementById(id);
+const svg=$('scene'),stage=$('stage');
+const R=Math.random,pick=a=>a[Math.floor(R()*a.length)],rr=(a,b)=>a+R()*(b-a);
+
+const PIPO={shirt:'st0',hat:'beanie',hatC:'#1f9d55',glasses:true,pants:'#2c4f8a',skin:'#f1c7a0',hair:'#5a3a22'};
+const STRIPES=[['#f26b1d','#fff'],['#d7263d','#fff'],['#2563c9','#fff'],['#f26b1d','#ffd23f'],['#1f9d55','#fff'],['#7b3fa0','#fff'],['#f26b1d','#2a1a14']];
+const SHIRTS=['#f26b1d','#e9c46a','#d7263d','#2563c9','#ffffff','#2a9d8f','#e76f51','#8d5cc4','#f4a3b5','#3a3a3a','#9bc53d','#ffd23f'];
+const HATC=['#1f9d55','#d7263d','#2563c9','#ffd23f','#ffffff','#2a1a14','#f26b1d','#1f9d55'];
+const SKIN=['#f1c7a0','#d9a273','#a86f45','#7a4a2a','#f6d7bd','#c48a5a'];
+const HAIR=['#2a1a14','#5a3a22','#c9a05a','#8a3b1c','#111','#d9d9d9'];
+const PANTS=['#2c4f8a','#3a3a3a','#7a5a3a','#d9c7a0','#4a6b3a','#8a2b3a','#222'];
+
+const THEMES=[
+ {name:'Praia',sky:['#6cc8f2','#c8efff'],far:'#1e88c7',ground:['#f6dfa8','#e9c27e'],prop:'umbrella'},
+ {name:'Festa no parque',sky:['#ffb38a','#ffe2b0'],far:'#5e9e4a',ground:['#86c96a','#5ea84a'],prop:'tree'},
+ {name:'Montanha',sky:['#9fd2f0','#e6f5ff'],far:'#ffffff',ground:['#f5f9fc','#d7e6f0'],prop:'pine'}
+];
+
+let st={level:1,best:{}};
+let target,view={x:0,y:0,w:W,h:H},t0=0,pen=0,done=false,timer=0;
+
+function defs(){
+  return '<defs>'+STRIPES.map((s,i)=>`<pattern id="st${i}" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="${s[1]}"/><rect width="6" height="3" fill="${s[0]}"/></pattern>`).join('')+
+  THEMES.map((t,i)=>`<linearGradient id="sky${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.sky[0]}"/><stop offset="1" stop-color="${t.sky[1]}"/></linearGradient><linearGradient id="gr${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.ground[0]}"/><stop offset="1" stop-color="${t.ground[1]}"/></linearGradient>`).join('')+
+  '<linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1569a8"/><stop offset="1" stop-color="#3fb0dd"/></linearGradient></defs>';
+}
+
+function person(p){
+  const sh=p.shirt.startsWith('st')?`url(#${p.shirt})`:p.shirt;
+  let s=`<ellipse cy="0" rx="13" ry="3.5" fill="rgba(0,0,0,.18)"/>`+
+  `<rect x="-8" y="-19" width="6.5" height="19" rx="2.5" fill="${p.pants}"/><rect x="1.5" y="-19" width="6.5" height="19" rx="2.5" fill="${p.pants}"/>`+
+  `<rect x="-14" y="-40" width="6" height="18" rx="3" fill="${sh}" stroke="rgba(0,0,0,.25)" stroke-width=".6"/><rect x="8" y="-40" width="6" height="18" rx="3" fill="${sh}" stroke="rgba(0,0,0,.25)" stroke-width=".6"/>`+
+  `<circle cx="-11" cy="-21" r="2.6" fill="${p.skin}"/><circle cx="11" cy="-21" r="2.6" fill="${p.skin}"/>`+
+  `<rect x="-10" y="-43" width="20" height="27" rx="6" fill="${sh}" stroke="rgba(0,0,0,.25)" stroke-width=".6"/>`+
+  `<path d="M-10,-24 h20 v6 a4 4 0 0 1 -4 4 h-12 a4 4 0 0 1 -4 -4z" fill="rgba(0,0,0,.12)"/>`+
+  `<circle cy="-52" r="9" fill="${p.skin}"/><path d="M-9,-50 a9 9 0 0 1 18 0 c-4,-3 -12,-3 -18,0z" fill="${p.hair}"/>`+
+  `<circle cx="-3.3" cy="-50" r="1" fill="#2a1a14"/><circle cx="3.3" cy="-50" r="1" fill="#2a1a14"/><path d="M-2.5,-46.5 q2.5,2 5,0" stroke="#2a1a14" stroke-width=".8" fill="none"/>`;
+  if(p.glasses)s+=`<g stroke="#1a1a1a" stroke-width="1.1" fill="rgba(255,255,255,.35)"><circle cx="-3.8" cy="-50.3" r="3"/><circle cx="3.8" cy="-50.3" r="3"/></g><path d="M-.8,-50.5 h1.6" stroke="#1a1a1a" stroke-width="1.1"/>`;
+  if(p.hat==='beanie')s+=`<path d="M-9.6,-54 a9.6 9.6 0 0 1 19.2 0z" fill="${p.hatC}"/><rect x="-10.4" y="-56" width="20.8" height="4.6" rx="2" fill="${p.hatC}" stroke="rgba(0,0,0,.25)" stroke-width=".6"/><circle cy="-64.5" r="3.3" fill="${p.hatC}" stroke="rgba(255,255,255,.6)" stroke-width="1"/>`;
+  if(p.hat==='cap')s+=`<path d="M-9.4,-55 a9.4 9 0 0 1 18.8 0z" fill="${p.hatC}"/><rect x="0" y="-56.5" width="15" height="3.2" rx="1.6" fill="${p.hatC}" stroke="rgba(0,0,0,.3)" stroke-width=".6"/>`;
+  if(p.hat==='sun')s+=`<ellipse cy="-56" rx="16" ry="3.6" fill="${p.hatC}" stroke="rgba(0,0,0,.25)" stroke-width=".6"/><path d="M-8,-56 a8 7 0 0 1 16 0z" fill="${p.hatC}"/><rect x="-8" y="-58.5" width="16" height="2.5" fill="rgba(0,0,0,.25)"/>`;
+  if(p.hat==='bun')s+=`<circle cy="-62" r="4.5" fill="${p.hair}"/>`;
+  return s;
+}
+
+function randomPerson(decoy){
+  const p={shirt:R()<.35?'st'+(1+Math.floor(R()*(STRIPES.length-1))):pick(SHIRTS),hat:pick(['none','none','cap','sun','beanie','bun']),hatC:pick(HATC),glasses:R()<.25,pants:pick(PANTS),skin:pick(SKIN),hair:pick(HAIR)};
+  if(decoy){ // share two of Pipo's three traits
+    const k=Math.floor(R()*3);
+    p.shirt=k===0?pick(['st1','st3','st6',pick(SHIRTS)]):'st0';
+    p.hat=k===1?pick(['cap','sun','none','beanie']):'beanie';
+    p.hatC=k===1?(p.hat==='beanie'?pick(['#d7263d','#2563c9','#ffd23f']):pick(HATC)):'#1f9d55';
+    p.glasses=k!==2;
+  }
+  if(p.shirt==='st0'&&p.hat==='beanie'&&p.hatC==='#1f9d55'&&p.glasses)p.glasses=false;
+  return p;
+}
+
+function prop(type,x,y,s){
+  let g='';
+  if(type==='umbrella'){const c=pick(['#d7263d','#2563c9','#ffd23f','#f26b1d','#2a9d8f']);
+    g=`<ellipse cx="18" cy="0" rx="30" ry="6" fill="rgba(0,0,0,.15)"/><rect x="-1.5" y="-80" width="3" height="80" fill="#eee"/><path d="M-46,-74 Q0,-118 46,-74 Q34,-80 23,-74 Q11,-80 0,-74 Q-11,-80 -23,-74 Q-34,-80 -46,-74z" fill="${c}"/><path d="M-23,-74 Q-14,-106 0,-104 Q-7,-92 -11,-77z M23,-74 Q14,-106 0,-104 Q7,-92 11,-77z" fill="rgba(255,255,255,.55)"/>`}
+  if(type==='tree')g=`<ellipse cx="14" cy="0" rx="34" ry="7" fill="rgba(0,0,0,.18)"/><rect x="-6" y="-60" width="12" height="60" rx="3" fill="#7a4e2a"/><circle cx="0" cy="-92" r="40" fill="#3f8f3a"/><circle cx="-16" cy="-104" r="22" fill="#5aaf4c"/><circle cx="18" cy="-74" r="20" fill="#2f7a2f"/>`;
+  if(type==='pine')g=`<ellipse cx="12" cy="0" rx="28" ry="6" fill="rgba(0,0,0,.12)"/><rect x="-5" y="-22" width="10" height="22" fill="#6b4226"/><path d="M0,-130 L30,-70 H16 L40,-22 H-40 L-16,-70 H-30z" fill="#2e6b4a"/><path d="M0,-130 L14,-102 L4,-96 L10,-80 L-6,-86 L-14,-102z" fill="#fff"/><path d="M0,-130 L-30,-70 H-16 L-40,-22 H0z" fill="rgba(0,0,0,.12)"/>`;
+  return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${s.toFixed(3)})">${g}</g>`;
+}
+
+function backdrop(ti){
+  const t=THEMES[ti];
+  let b=`<rect width="${W}" height="${HZ+20}" fill="url(#sky${ti})"/><circle cx="1320" cy="110" r="56" fill="#fff6c9" opacity=".9"/>`;
+  if(ti===0)b+=`<rect y="${HZ-90}" width="${W}" height="110" fill="url(#sea)"/>`+Array.from({length:9},(_,i)=>`<path d="M${i*190-40},${HZ-50+(i%3)*18} q20,-8 40,0 t40,0" stroke="#fff" stroke-width="3" fill="none" opacity=".6"/>`).join('')+`<path d="M1460,${HZ-100} l26,-60 l26,60z" fill="#fff"/><rect x="1440" y="${HZ-100}" width="90" height="12" rx="4" fill="#d7263d"/>`;
+  if(ti===1)b+=`<path d="M0,${HZ} Q300,${HZ-120} 650,${HZ-40} T1300,${HZ-60} T${W},${HZ-30} V${HZ+20} H0z" fill="${t.far}"/>`+[0,1].map(r=>`<path d="M-20,${70+r*60} Q800,${150+r*60} 1620,${60+r*60}" stroke="#7a4e2a" stroke-width="2" fill="none"/>`+Array.from({length:22},(_,i)=>{const x=i*76,y=70+r*60+Math.sin(i/21*Math.PI)*84;return `<path d="M${x},${y} l14,0 l-7,20z" fill="${pick(['#d7263d','#2563c9','#ffd23f','#f26b1d','#fff'])}"/>`}).join('')).join('');
+  if(ti===2)b+=`<path d="M0,${HZ} L220,${HZ-170} L380,${HZ-60} L600,${HZ-230} L860,${HZ-50} L1100,${HZ-200} L1340,${HZ-70} L1500,${HZ-160} L${W},${HZ-80} V${HZ+20} H0z" fill="#b8d6ea"/><path d="M600,${HZ-230} L660,${HZ-160} L620,${HZ-170} L570,${HZ-140} L540,${HZ-160}z M1100,${HZ-200} L1160,${HZ-130} L1100,${HZ-145} L1050,${HZ-125}z" fill="#fff"/>`;
+  b+=`<rect y="${HZ}" width="${W}" height="${H-HZ}" fill="url(#gr${ti})"/>`;
+  return b;
+}
+
+const scale=y=>.55+(y-HZ)/(H-HZ)*.75;
+
+function build(){
+  const L=st.level,ti=(L-1)%THEMES.length,n=Math.min(70+L*45,420),decoys=Math.min(4+L*3,40);
+  const items=[];
+  for(let i=0;i<n;i++){const y=rr(HZ+30,H+20);items.push({k:'p',x:rr(-10,W+10),y,p:randomPerson(i<decoys)})}
+  const np=8+Math.floor(L/2);
+  for(let i=0;i<np;i++){items.push({k:'o',x:rr(40,W-40),y:rr(HZ+40,H-40)})}
+  target={x:rr(80,W-80),y:rr(HZ+90,H-40)};
+  const ts=scale(target.y);
+  // keep Pipo visible: drop anything drawn over him
+  const vis=items.filter(it=>{if(it.y<=target.y)return true;const s=scale(it.y),dx=Math.abs(it.x-target.x),dy=it.y-target.y;return it.k==='o'?!(dx<60*s&&dy<40):!(dx<22*(s+ts)&&dy<60*s)});
+  vis.push({k:'t',x:target.x,y:target.y});
+  vis.sort((a,b)=>a.y-b.y);
+  const body=vis.map(it=>{const s=scale(it.y);
+    if(it.k==='o')return prop(THEMES[ti].prop,it.x,it.y,s*1.1);
+    const flip=R()<.5?-1:1;
+    return `<g transform="translate(${it.x.toFixed(1)},${it.y.toFixed(1)}) scale(${(s*flip).toFixed(3)},${s.toFixed(3)})">${person(it.k==='t'?PIPO:it.p)}</g>`}).join('');
+  svg.innerHTML=defs()+backdrop(ti)+body+'<g id="fx"></g>';
+  $('lvl').textContent=`Fase ${L} · ${THEMES[ti].name}`;
+  done=false;pen=0;t0=performance.now();$('win').classList.remove('on');
+  fit();
+}
+
+function fit(){const a=stage.clientWidth/Math.max(1,stage.clientHeight);view.w=Math.max(W,H*a);view.h=view.w/a;clamp();apply()}
+function clamp(){
+  const a=stage.clientWidth/Math.max(1,stage.clientHeight),maxW=Math.max(W,H*a);
+  view.w=Math.min(Math.max(view.w,180),maxW);view.h=view.w/a;
+  view.x=view.w>=W?(W-view.w)/2:Math.min(Math.max(view.x,0),W-view.w);
+  view.y=view.h>=H?(H-view.h)/2:Math.min(Math.max(view.y,0),H-view.h);
+}
+function apply(){svg.setAttribute('viewBox',`${view.x} ${view.y} ${view.w} ${view.h}`)}
+function toScene(cx,cy){const r=stage.getBoundingClientRect();return{x:view.x+(cx-r.left)/r.width*view.w,y:view.y+(cy-r.top)/r.height*view.h}}
+function zoomAt(f,cx,cy){const p=toScene(cx,cy),r=stage.getBoundingClientRect();const fx=(cx-r.left)/r.width,fy=(cy-r.top)/r.height;view.w*=f;clamp();view.x=p.x-fx*view.w;view.y=p.y-fy*view.h;clamp();apply()}
+
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),1400)}
+const fx=h=>{const g=$('fx');if(g)g.insertAdjacentHTML('beforeend',h)};
+const elapsed=()=>(performance.now()-t0)/1000+pen;
+const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+
+function shoot(p){
+  if(done)return;
+  const s=scale(target.y),cx=target.x,cy=target.y-32*s;
+  if(Math.abs(p.x-cx)<16*s&&Math.abs(p.y-cy)<38*s)return win();
+  pen+=5;toast('Não é ele! +5s');
+  const r=10*view.w/W+6;
+  fx(`<g stroke="#e2412e" stroke-width="${r/3}" stroke-linecap="round"><path d="M${p.x-r},${p.y-r} L${p.x+r},${p.y+r} M${p.x+r},${p.y-r} L${p.x-r},${p.y+r}"/></g>`);
+}
+
+function win(){
+  done=true;const t=elapsed(),s=scale(target.y);
+  fx(`<circle cx="${target.x}" cy="${target.y-32*s}" r="${48*s}" fill="none" stroke="#ffd23f" stroke-width="${6*s}"/><circle cx="${target.x}" cy="${target.y-32*s}" r="${48*s}" fill="none" stroke="#e2412e" stroke-width="${2.5*s}"/>`);
+  const a=stage.clientWidth/Math.max(1,stage.clientHeight);view.w=Math.max(420,260*a);clamp();view.x=target.x-view.w/2;view.y=target.y-30*s-view.h/2;clamp();apply();
+  const par=12+st.level*6,n=t<=par?3:t<=par*2?2:1;
+  const k=String(st.level),old=st.best[k];if(!old||t<old)st.best[k]=+t.toFixed(1);save();
+  $('stars').textContent='★'.repeat(n)+'☆'.repeat(3-n);
+  $('msg').textContent=`Fase ${st.level} em ${fmt(t)}. Recorde desta fase: ${fmt(st.best[k])}.`;
+  setTimeout(()=>{$('win').classList.add('on');$('next').focus()},700);
+}
+
+function save(){try{localStorage.setItem('pipo-v1',JSON.stringify(st))}catch(e){}}
+
+// pointer: drag to pan, pinch to zoom, tap to guess
+const pts=new Map();let moved=0,pinch=0;
+stage.addEventListener('pointerdown',e=>{if(e.target.closest('button,.box'))return;stage.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=0;if(pts.size===2){const[a,b]=[...pts.values()];pinch=Math.hypot(a.x-b.x,a.y-b.y)}});
+stage.addEventListener('pointermove',e=>{const o=pts.get(e.pointerId);if(!o)return;
+  if(pts.size===2){pts.set(e.pointerId,{x:e.clientX,y:e.clientY});const[a,b]=[...pts.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch)zoomAt(pinch/d,(a.x+b.x)/2,(a.y+b.y)/2);pinch=d;moved=99;return}
+  const r=stage.getBoundingClientRect(),dx=e.clientX-o.x,dy=e.clientY-o.y;moved+=Math.abs(dx)+Math.abs(dy);
+  if(moved>6){view.x-=dx/r.width*view.w;view.y-=dy/r.height*view.h;clamp();apply();stage.style.cursor='grabbing'}
+  pts.set(e.pointerId,{x:e.clientX,y:e.clientY})});
+const up=e=>{if(!pts.has(e.pointerId))return;const single=pts.size===1;pts.delete(e.pointerId);stage.style.cursor='';if(pts.size<2)pinch=0;if(single&&moved<=6&&e.type==='pointerup')shoot(toScene(e.clientX,e.clientY))};
+stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
+stage.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.exp(e.deltaY*.0015),e.clientX,e.clientY)},{passive:false});
+const mid=f=>{const r=stage.getBoundingClientRect();zoomAt(f,r.left+r.width/2,r.top+r.height/2)};
+$('zin').onclick=()=>mid(.7);$('zout').onclick=()=>mid(1/.7);
+$('new').onclick=build;
+$('next').onclick=()=>{st.level++;save();build()};
+$('hint').onclick=()=>{if(done)return;pen+=10;const rad=170,ox=rr(-.6,.6)*rad,oy=rr(-.6,.6)*rad,cx=target.x+ox,cy=target.y-30+oy;
+  fx(`<circle cx="${cx}" cy="${cy}" r="${rad}" fill="rgba(255,210,63,.18)" stroke="#ffd23f" stroke-width="6" stroke-dasharray="18 12"/>`);toast('Ele está dentro do círculo amarelo. +10s')};
+new ResizeObserver(()=>{if(!done)fit()}).observe(stage);
+timer=setInterval(()=>{if(!done)$('time').textContent=fmt(elapsed())},250);
+
+$('portrait').innerHTML=defs()+person(PIPO);
+
+window.claude?.hot?.snapshot?.(()=>st);
+const start=d=>{let s=d&&d.level?d:null;if(!s){try{s=JSON.parse(localStorage.getItem('pipo-v1')||'null')}catch(e){}}if(s&&s.level)st={level:s.level,best:s.best||{}};build()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
